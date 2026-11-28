@@ -7,6 +7,7 @@ class GroupPillSelector extends StatelessWidget {
   final String? pinnedGroupId;
   final ValueChanged<String> onSelectGroup;
   final ValueChanged<String> onTogglePin;
+  final bool isMediumSize;
   final void Function(int oldIndex, int newIndex) onReorder;
 
   const GroupPillSelector({
@@ -17,6 +18,7 @@ class GroupPillSelector extends StatelessWidget {
     required this.onSelectGroup,
     required this.onTogglePin,
     required this.onReorder,
+    this.isMediumSize = false,
   });
 
   @override
@@ -31,13 +33,17 @@ class GroupPillSelector extends StatelessWidget {
       height = 40 + (5 * 40);
     }
 
+    if (isMediumSize) {
+      height = 150;
+    }
+
     return SizedBox(
       height: height,
       child: ReorderableListView.builder(
         scrollDirection: Axis.vertical,
         shrinkWrap: true,
         buildDefaultDragHandles: false,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.symmetric(horizontal: isMediumSize ? 16 : 0),
         itemCount: groups.length,
         onReorder: onReorder,
         proxyDecorator: (child, index, animation) => Material(
@@ -57,6 +63,7 @@ class GroupPillSelector extends StatelessWidget {
               child: GestureDetector(
                 onTap: () => onSelectGroup(group.id),
                 onSecondaryTap: () => onTogglePin(group.id),
+
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
                   constraints: const BoxConstraints(minWidth: 68, minHeight: 40),
@@ -69,15 +76,23 @@ class GroupPillSelector extends StatelessWidget {
                       width: 1.2,
                     ),
                   ),
+
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        group.name,
-                        style: TextStyle(
-                          color: isSelected ? Colors.white : Colors.white60,
-                          fontSize: 13,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                      SizedBox(
+                        width: 68,
+                        child: Center(
+                          child: Text(
+                            group.name,
+                            style: TextStyle(
+                              color: isSelected ? Colors.white : Colors.white60,
+                              fontSize: 13,
+                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),

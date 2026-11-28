@@ -11,6 +11,7 @@ class WindowManagerPlugin {
   static bool get isPinned => _isAlwaysOnTop;
   
   static const Size _normalSize = Size(230, 275);
+  static const Size _mediumSize = Size(200, 200);
   static const Size _selectorSize = Size(400, 460);
   static const Size _miniSize = Size(150, 46);
   
@@ -25,7 +26,8 @@ class WindowManagerPlugin {
     const windowOptions = WindowOptions(
       title: 'Kurodesk',
       size: Size(230, 275),
-      minimumSize: Size(200, 250),
+      minimumSize: _miniSize,
+      maximumSize: _selectorSize,
       center: true,
       backgroundColor: Colors.transparent,
       alwaysOnTop: true,
@@ -75,9 +77,14 @@ class WindowManagerPlugin {
     await windowManager.setOpacity(0.80);
     
     double width = (groupName.length * 18.0) + 20;
-
-    await windowManager.setMinimumSize(Size(width, _miniSize.height));
     await windowManager.setSize(Size(width, _miniSize.height), animate: true);
+  }
+
+
+  /// Sets the window to normal mode.
+  static Future<void> setMediumMode() async {
+    await windowManager.setOpacity(0.8);
+    await windowManager.setSize(_mediumSize, animate: true);
   }
 
 
