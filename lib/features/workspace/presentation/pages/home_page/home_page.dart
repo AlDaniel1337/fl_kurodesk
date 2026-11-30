@@ -20,25 +20,32 @@ class _HomePageState extends State<HomePage> {
   WorkspaceViewMode _currentMode = WorkspaceViewMode.normal;
   String _groupName = 'A';
 
+
+  /// Sets the window to mini mode.
   Future<void> _setMiniMode() async {
     setState(() => _currentMode = WorkspaceViewMode.mini);
     await WindowManagerPlugin.setMiniMode(_groupName);
   }
 
+
+  /// Sets the window to normal mode.
   Future<void> _setNormalMode() async {
     setState(() => _currentMode = WorkspaceViewMode.normal);
     await _onGroupsChange(context.read<WorkspaceBloc>().state.groups.length);
   }
 
+
+  /// Toggles the window between medium and normal mode.
   Future<void> _toggleMediumSize() async {
     if (_currentMode == WorkspaceViewMode.medium) {
       await _setNormalMode();
     } else {
       setState(() => _currentMode = WorkspaceViewMode.medium);
-      await WindowManagerPlugin.setMediumMode();
+      await _onGroupsChange(context.read<WorkspaceBloc>().state.groups.length);
     }
   }
 
+  /// Toggles the window between selector and normal mode.
   Future<void> _toggleSelector() async {
     final isEnteringSelection = _currentMode != WorkspaceViewMode.selection;
 
@@ -52,7 +59,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _onGroupsChange(int currentGroupCount) async {
-    await WindowManagerPlugin.setSizeBasedOnGroupCount(currentGroupCount);
+    await WindowManagerPlugin.setSizeBasedOnGroupCount(
+      currentGroupCount, 
+      isMediumMode: _currentMode == WorkspaceViewMode.medium
+    );
   }
 
   @override

@@ -37,29 +37,38 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
   }
 
   void _onCreateGroup(CreateWorkspaceGroupEvent event, Emitter<WorkspaceState> emit) {
-    final nextIndex = state.groups.length;
-    final letter = String.fromCharCode(65 + (nextIndex % 26));
+    final nextLetter = String.fromCharCode(65 + state.groups.length);
+    final currentDesktopId = _win32.getWindowDesktopId(_win32.getSelfWindowHandle());
+
     final newGroup = WorkspaceGroup(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      name: letter,
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: nextLetter,
+      desktopId: currentDesktopId,
     );
-    emit(state.copyWith(
-      groups: [...state.groups, newGroup],
-      activeGroupId: newGroup.id,
-    ));
+
+    final updatedGroups = [...state.groups, newGroup];
+    emit(state.copyWith(groups: updatedGroups, activeGroupId: newGroup.id));
   }
 
-  void _onActivateGroup(ActivateWorkspaceGroupEvent event, Emitter<WorkspaceState> emit) {
-    final cleanedGroups = _purgeClosedWindows(state.groups);
-    final target = cleanedGroups.firstWhere(
-      (g) => g.id == event.groupId,
-      orElse: () => cleanedGroups.first,
-    );
-    final targetHwnds = target.windows.map((w) => w.hwnd).toSet();
+  void _onActivateGroup(
+    ActivateWorkspaceGroupEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    // 1. Limpiar ventanas que el usuario haya cerrado manualmente
+    final cleanedGroups = state.groups.map((g) {
+      final aliveWindows = g.windows.where((w) => _win32.isWindowValid(w.hwnd)).toList();
+      return aliveWindows.length == g.windows.length ? g : g.copyWith(windows: aliveWindows);
+    }).toList();
 
-    // Minimizar ventanas de los demás grupos (si no están compartidas con el activo)
+    final targetIndex = cleanedGroups.indexWhere((g) => g.id == event.groupId);
+    if (targetIndex == -1) return;
+
+    // 2. Minimizar ventanas de otros grupos (que no estén en el grupo destino)
+    final targetGroup = cleanedGroups[targetIndex];
+    final targetHwnds = targetGroup.windows.map((w) => w.hwnd).toSet();
+
     for (final group in cleanedGroups) {
-      if (group.id == target.id) continue;
+      if (group.id == targetGroup.id) continue;
       for (final win in group.windows) {
         if (!targetHwnds.contains(win.hwnd)) {
           _win32.minimizeWindow(win.hwnd);
@@ -67,15 +76,18 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
       }
     }
 
-    // Restaurar y traer al frente las ventanas del grupo seleccionado
-    for (final win in target.windows) {
+    // 3. Mover las ventanas del grupo destino a su escritorio virtual original y restaurarlas
+    for (final win in targetGroup.windows) {
+      if (targetGroup.desktopId != null) {
+        _win32.moveWindowToDesktop(win.hwnd, targetGroup.desktopId!);
+      }
       _win32.restoreAndFocusWindow(win.hwnd);
     }
 
     emit(state.copyWith(
       groups: cleanedGroups,
-      activeGroupId: target.id,
-      clearPrevious: state.previousGroupId == target.id,
+      activeGroupId: targetGroup.id,
+      clearPrevious: state.previousGroupId == targetGroup.id,
     ));
   }
 

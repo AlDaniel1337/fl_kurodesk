@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kurodesk/features/workspace/presentation/bloc/workspace_state.dart';
 import 'package:kurodesk/features/workspace/presentation/pages/home_page/components/components.index.dart';
-import 'package:kurodesk/features/workspace/presentation/pages/home_page/components/views/view_with_buttons_layout.dart';
 
 class SelectionWorkspaceView extends StatelessWidget {
   final WorkspaceState state;
@@ -38,23 +37,19 @@ class SelectionWorkspaceView extends StatelessWidget {
       onToggleMediumSize: onToggleMediumSize,
       children: [
         if (activeGroup != null)
-          Expanded(
-            child: WindowSelectorView(
-              groupName: activeGroup.name,
-              availableWindows: state.openWindows,
-              selectedHwnds: activeGroup.windows.map((w) => w.hwnd).toSet(),
-              onToggleWindow: onToggleWindow,
-              onRefresh: onRefresh,
-              onDone: onToggleSelector,
-            ),
+          WindowSelectorView(
+            groupName: activeGroup.name,
+            availableWindows: state.openWindows,
+            selectedHwnds: activeGroup.windows.map((w) => w.hwnd).toSet(),
+            onToggleWindow: onToggleWindow,
+            onRefresh: onRefresh,
+            onDone: onToggleSelector,
           )
         else
-          const Expanded(
-            child: Center(
-              child: Text(
-                'Selecciona o crea un grupo primero',
-                style: TextStyle(color: Colors.white54),
-              ),
+          Center(
+            child: Text(
+              'Selecciona o crea un grupo primero',
+              style: TextStyle(color: Colors.white54),
             ),
           ),
       ],

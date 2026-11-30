@@ -11,7 +11,7 @@ class WindowManagerPlugin {
   static bool get isPinned => _isAlwaysOnTop;
   
   static const Size _normalSize = Size(230, 275);
-  static const Size _mediumSize = Size(200, 200);
+  static const Size _mediumSize = Size(170, 170);
   static const Size _selectorSize = Size(400, 460);
   static const Size _miniSize = Size(150, 46);
   
@@ -76,16 +76,10 @@ class WindowManagerPlugin {
   static Future<void> setMiniMode(String groupName) async {
     await windowManager.setOpacity(0.80);
     
-    double width = (groupName.length * 18.0) + 20;
+    double width = 40 + (groupName.length * 18.0);
     await windowManager.setSize(Size(width, _miniSize.height), animate: true);
   }
 
-
-  /// Sets the window to normal mode.
-  static Future<void> setMediumMode() async {
-    await windowManager.setOpacity(0.8);
-    await windowManager.setSize(_mediumSize, animate: true);
-  }
 
 
   /// Sets the window to selector mode.
@@ -96,19 +90,23 @@ class WindowManagerPlugin {
 
 
   /// Sets the window size based on the number of groups.
-  static Future<void> setSizeBasedOnGroupCount(int currentGroupCount) async {
-    double height = _normalSize.height;
+  static Future<void> setSizeBasedOnGroupCount(int currentGroupCount, {bool isMediumMode = false}) async {
+    double height = isMediumMode ? _mediumSize.height : _normalSize.height;
+    double width  = isMediumMode ? _mediumSize.width  : _normalSize.width;
+    double multiplier = isMediumMode ? 1   : 40;
+    double opacity    = isMediumMode ? 0.8 : 1.0;
+    int maxGroups     = isMediumMode ? 3   : 5;
 
-    if (currentGroupCount > 1 && currentGroupCount <= 5){
-      height = _normalSize.height + (currentGroupCount * 40);
+    if (currentGroupCount > 1 && currentGroupCount <= maxGroups){
+      height = height + (currentGroupCount * multiplier);
     }
-    else if (currentGroupCount > 5) {
-      height = _normalSize.height + (5 * 40);
+    else if (currentGroupCount > maxGroups) {
+      height = height + (maxGroups * multiplier);
     }
 
-    Size extraSize = Size(_normalSize.width, height);
+    Size extraSize = Size(width, height);
     await windowManager.setSize(extraSize, animate: true);
-    await windowManager.setOpacity(1.0);
+    await windowManager.setOpacity(opacity);
   }
 
 }

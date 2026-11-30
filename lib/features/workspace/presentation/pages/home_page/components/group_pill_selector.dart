@@ -34,7 +34,7 @@ class GroupPillSelector extends StatelessWidget {
     }
 
     if (isMediumSize) {
-      height = 150;
+      height = 120;
     }
 
     return SizedBox(
@@ -43,7 +43,7 @@ class GroupPillSelector extends StatelessWidget {
         scrollDirection: Axis.vertical,
         shrinkWrap: true,
         buildDefaultDragHandles: false,
-        padding: EdgeInsets.symmetric(horizontal: isMediumSize ? 16 : 0),
+        padding: EdgeInsets.symmetric(horizontal: isMediumSize ? 8 : 0),
         itemCount: groups.length,
         onReorder: onReorder,
         proxyDecorator: (child, index, animation) => Material(
@@ -66,7 +66,10 @@ class GroupPillSelector extends StatelessWidget {
 
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
-                  constraints: const BoxConstraints(minWidth: 68, minHeight: 40),
+                  constraints: BoxConstraints(
+                    minWidth: 68, 
+                    minHeight: isMediumSize ? 30 : 40
+                  ),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     color: isSelected ? const Color(0xFF1F1F1F) : const Color(0xFF141414),
@@ -95,22 +98,26 @@ class GroupPillSelector extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${group.windows.length}',
-                        style: TextStyle(
-                          color: isSelected ? Colors.white70 : Colors.white30,
-                          fontSize: 11,
+
+                      if(!isMediumSize) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '${group.windows.length}',
+                          style: TextStyle(
+                            color: isSelected ? Colors.white70 : Colors.white30,
+                            fontSize: 11,
+                          ),
                         ),
-                      ),
-                      if (group.id == pinnedGroupId) ...[
-                        const SizedBox(width: 5),
-                        const Icon(
-                          Icons.push_pin_rounded,
-                          size: 12,
-                          color: Color(0xFF64B5F6),
-                        ),
-                      ],
+                        if (group.id == pinnedGroupId) ...[
+                          const SizedBox(width: 5),
+                          const Icon(
+                            Icons.push_pin_rounded,
+                            size: 12,
+                            color: Color(0xFF64B5F6),
+                          ),
+                        ],
+                      ]
+
                     ],
                   ),
                 ),
