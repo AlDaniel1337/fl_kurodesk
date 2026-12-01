@@ -34,7 +34,10 @@ class GroupPillSelector extends StatelessWidget {
     }
 
     if (isMediumSize) {
-      height = 120;
+      height = height + (groups.length * 6);
+      if (groups.length >= 4) {
+        height = 155;
+      }
     }
 
     return SizedBox(

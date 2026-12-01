@@ -1,4 +1,7 @@
+
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kurodesk/features/workspace/data/datasources/win32_audio_datasource.dart';
+
 import '../../data/datasources/win32_window_datasource.dart';
 import '../../domain/entities/workspace_group.dart';
 import 'workspace_event.dart';
@@ -6,14 +9,17 @@ import 'workspace_state.dart';
 
 class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
   final Win32WindowDatasource _win32;
+  final Win32AudioDataSource _audio;
 
-  WorkspaceBloc(this._win32)
-      : super(const WorkspaceState(
-          groups: [
-            WorkspaceGroup(id: '1', name: 'A'),
-          ],
-          activeGroupId: '1',
-        )) {
+  WorkspaceBloc(this._win32, this._audio)
+      : super(
+          const WorkspaceState(
+            groups: [
+              WorkspaceGroup(id: '1', name: 'A'),
+            ],
+            activeGroupId: '1',
+          ),
+        ) {
     on<RefreshOpenWindowsEvent>(_onRefreshWindows);
     on<CreateWorkspaceGroupEvent>(_onCreateGroup);
     on<ActivateWorkspaceGroupEvent>(_onActivateGroup);
@@ -25,185 +31,625 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
     on<ReorderWorkspaceGroupsEvent>(_onReorderGroups);
     on<TogglePinWorkspaceGroupEvent>(_onTogglePinGroup);
     on<ToggleQuickSwitchEvent>(_onToggleQuickSwitch);
+    on<ToggleWindowMuteRuleEvent>(_onToggleWindowMuteRule);
   }
 
-  void _onRefreshWindows(RefreshOpenWindowsEvent event, Emitter<WorkspaceState> emit) {
-    final cleanedGroups = _purgeClosedWindows(state.groups);
-    final windows = _win32.getOpenWindows();
-    emit(state.copyWith(
-      groups: cleanedGroups,
-      openWindows: windows,
-    ));
+
+
+  //: Manejo de errores
+
+  /// Reporta un error al BLoC, que puede ser manejado por el `BlocObserver`.
+  void _reportError(Object error, StackTrace stackTrace) {
+    addError(error, stackTrace);
   }
 
-  void _onCreateGroup(CreateWorkspaceGroupEvent event, Emitter<WorkspaceState> emit) {
-    final nextLetter = String.fromCharCode(65 + state.groups.length);
-    final currentDesktopId = _win32.getWindowDesktopId(_win32.getSelfWindowHandle());
+  /// Ejecuta una acción que puede lanzar excepciones, reportando cualquier error al BLoC.
+  void _runWindowAction(void Function() action) {
+    try {
+      action();
+    } catch (error, stackTrace) {
+      _reportError(error, stackTrace);
+    }
+  }
+
+  /// Verifica si una ventana es válida, reportando cualquier error al BLoC.
+  bool _isWindowValid(int hwnd) {
+    try {
+      return _win32.isWindowValid(hwnd);
+    } catch (error, stackTrace) {
+      _reportError(error, stackTrace);
+
+      // Si no podemos comprobar la ventana, la conservamos.
+      return true;
+    }
+  }
+
+
+
+  //: Utilidades
+
+  /// Elimina de cada grupo las ventanas que ya no existen.
+  List<WorkspaceGroup> _purgeClosedWindows(
+    List<WorkspaceGroup> groups,
+  ) {
+    return groups.map((group) {
+      final validWindows = group.windows
+          .where((window) => _isWindowValid(window.hwnd))
+          .toList();
+
+      if (validWindows.length == group.windows.length) {
+        return group;
+      }
+
+      return group.copyWith(windows: validWindows);
+    }).toList();
+  }
+
+  /// Genera un nombre único para un nuevo grupo de trabajo, basado en letras A-Z.
+  String _nextGroupName() {
+    final existingNames = state.groups
+        .map((group) => group.name)
+        .toSet();
+
+    for (var i = 0; i < 26; i++) {
+      final name = String.fromCharCode(65 + i);
+
+      if (!existingNames.contains(name)) {
+        return name;
+      }
+    }
+
+    return 'Group ${state.groups.length + 1}';
+  }
+
+  /// Intenta obtener un valor de una acción, reportando cualquier error al BLoC.
+  T? _tryGetValue<T>(T Function() action) {
+    try {
+      return action();
+    } catch (error, stackTrace) {
+      _reportError(error, stackTrace);
+      return null;
+    }
+  }
+
+  //: Activación de ventanas
+
+  /// Activa las ventanas de un grupo de trabajo, minimizando las demás.
+  void _activateGroupWindows(
+    List<WorkspaceGroup> groups,
+    WorkspaceGroup targetGroup,
+  ) {
+    final targetHwnds = targetGroup.windows
+        .map((window) => window.hwnd)
+        .toSet();
+
+    // Minimizar ventanas de los demás grupos.
+    for (final group in groups) {
+      if (group.id == targetGroup.id) continue;
+
+      for (final window in group.windows) {
+        if (targetHwnds.contains(window.hwnd)) continue;
+
+        _runWindowAction(
+          () => _win32.minimizeWindow(window.hwnd),
+        );
+      }
+    }
+
+    // Restaurar y enfocar ventanas del grupo destino.
+    for (final window in targetGroup.windows) {
+      if (targetGroup.desktopId != null) {
+        _runWindowAction(
+          () => _win32.moveWindowToDesktop(
+            window.hwnd,
+            targetGroup.desktopId!,
+          ),
+        );
+      }
+
+      _runWindowAction(
+        () => _win32.restoreAndFocusWindow(window.hwnd),
+      );
+    }
+  }
+
+  //: Actualizar ventanas abiertas
+
+  /// Actualiza la lista de ventanas abiertas y sincroniza el audio según el grupo activo.
+  void _onRefreshWindows(
+    RefreshOpenWindowsEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    try {
+      final cleanedGroups = _purgeClosedWindows(state.groups);
+      final windows = _win32.getOpenWindows();
+
+      _syncAudioForActiveGroup(
+        cleanedGroups,
+        state.activeGroupId,
+      );
+
+      emit(
+        state.copyWith(
+          groups: cleanedGroups,
+          openWindows: windows,
+        ),
+      );
+    } catch (error, stackTrace) {
+      _reportError(error, stackTrace);
+    }
+  }
+
+
+
+  //: Crear grupo
+
+  /// Crea un nuevo grupo de trabajo y actualiza el estado del BLoC.
+  void _onCreateGroup(
+    CreateWorkspaceGroupEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    final currentDesktopId = _tryGetValue(
+      () => _win32.getWindowDesktopId(
+        _win32.getSelfWindowHandle(),
+      ),
+    );
 
     final newGroup = WorkspaceGroup(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
-      name: nextLetter,
+      name: _nextGroupName(),
       desktopId: currentDesktopId,
     );
 
-    final updatedGroups = [...state.groups, newGroup];
-    emit(state.copyWith(groups: updatedGroups, activeGroupId: newGroup.id));
+    final updatedGroups = [
+      ...state.groups,
+      newGroup,
+    ];
+
+    _activateGroupWindows(
+      updatedGroups,
+      newGroup,
+    );
+
+    _syncAudioForActiveGroup(
+      updatedGroups,
+      newGroup.id,
+    );
+
+    emit(
+      state.copyWith(
+        groups: updatedGroups,
+        activeGroupId: newGroup.id,
+      ),
+    );
   }
 
+
+
+  //: Activar grupo
+
+  /// Activa un grupo de trabajo específico y actualiza el estado del BLoC.
   void _onActivateGroup(
     ActivateWorkspaceGroupEvent event,
     Emitter<WorkspaceState> emit,
   ) {
-    // 1. Limpiar ventanas que el usuario haya cerrado manualmente
-    final cleanedGroups = state.groups.map((g) {
-      final aliveWindows = g.windows.where((w) => _win32.isWindowValid(w.hwnd)).toList();
-      return aliveWindows.length == g.windows.length ? g : g.copyWith(windows: aliveWindows);
-    }).toList();
+    final cleanedGroups = _purgeClosedWindows(state.groups);
 
-    final targetIndex = cleanedGroups.indexWhere((g) => g.id == event.groupId);
+    final targetIndex = cleanedGroups.indexWhere(
+      (group) => group.id == event.groupId,
+    );
+
     if (targetIndex == -1) return;
 
-    // 2. Minimizar ventanas de otros grupos (que no estén en el grupo destino)
     final targetGroup = cleanedGroups[targetIndex];
-    final targetHwnds = targetGroup.windows.map((w) => w.hwnd).toSet();
 
-    for (final group in cleanedGroups) {
-      if (group.id == targetGroup.id) continue;
-      for (final win in group.windows) {
-        if (!targetHwnds.contains(win.hwnd)) {
-          _win32.minimizeWindow(win.hwnd);
-        }
-      }
-    }
+    _activateGroupWindows(
+      cleanedGroups,
+      targetGroup,
+    );
 
-    // 3. Mover las ventanas del grupo destino a su escritorio virtual original y restaurarlas
-    for (final win in targetGroup.windows) {
-      if (targetGroup.desktopId != null) {
-        _win32.moveWindowToDesktop(win.hwnd, targetGroup.desktopId!);
-      }
-      _win32.restoreAndFocusWindow(win.hwnd);
-    }
+    _syncAudioForActiveGroup(
+      cleanedGroups,
+      targetGroup.id,
+    );
 
-    emit(state.copyWith(
-      groups: cleanedGroups,
-      activeGroupId: targetGroup.id,
-      clearPrevious: state.previousGroupId == targetGroup.id,
-    ));
+    emit(
+      state.copyWith(
+        groups: cleanedGroups,
+        activeGroupId: targetGroup.id,
+        clearPrevious: state.previousGroupId == targetGroup.id,
+      ),
+    );
   }
 
-  void _onToggleWindow(ToggleWindowInGroupEvent event, Emitter<WorkspaceState> emit) {
-    final active = state.activeGroup;
-    if (active == null) return;
 
-    final exists = active.windows.any((w) => w.hwnd == event.window.hwnd);
-    final updatedWindows = exists
-        ? active.windows.where((w) => w.hwnd != event.window.hwnd).toList()
-        : [...active.windows, event.window];
 
-    final updatedGroups = state.groups
-        .map((g) => g.id == active.id ? g.copyWith(windows: updatedWindows) : g)
-        .toList();
+  //: Eliminar grupo
 
-    emit(state.copyWith(groups: updatedGroups));
-  }
+  /// Elimina un grupo de trabajo y actualiza el estado del BLoC.
+  void _onDeleteGroup(
+    DeleteWorkspaceGroupEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    if (state.groups.length <= 1) return;
 
-  void _onMinimizeActive(MinimizeActiveGroupEvent event, Emitter<WorkspaceState> emit) {
-    final cleanedGroups = _purgeClosedWindows(state.groups);
-    final active = cleanedGroups.where((g) => g.id == state.activeGroupId).firstOrNull;
-    if (active == null) return;
+    final index = state.groups.indexWhere(
+      (group) => group.id == event.groupId,
+    );
 
-    for (final win in active.windows) {
-      _win32.minimizeWindow(win.hwnd);
-    }
-    emit(state.copyWith(groups: cleanedGroups));
-  }
-
-  void _onRestoreActive(RestoreActiveGroupEvent event, Emitter<WorkspaceState> emit) {
-    final cleanedGroups = _purgeClosedWindows(state.groups);
-    final active = cleanedGroups.where((g) => g.id == state.activeGroupId).firstOrNull;
-    if (active == null) return;
-
-    for (final win in active.windows) {
-      _win32.restoreAndFocusWindow(win.hwnd);
-    }
-    emit(state.copyWith(groups: cleanedGroups));
-  }
-
-  List<WorkspaceGroup> _purgeClosedWindows(List<WorkspaceGroup> groups) {
-    return groups.map((g) {
-      final valid = g.windows.where((w) => _win32.isWindowValid(w.hwnd)).toList();
-      return g.copyWith(windows: valid);
-    }).toList();
-  }
-
-  void _onRenameGroup(RenameWorkspaceGroupEvent event, Emitter<WorkspaceState> emit) {
-    final trimmed = event.newName.trim();
-    if (trimmed.isEmpty) return;
-
-    final updatedGroups = state.groups.map((g) {
-      return g.id == event.groupId ? g.copyWith(name: trimmed) : g;
-    }).toList();
-
-    emit(state.copyWith(groups: updatedGroups));
-  }
-
-  void _onDeleteGroup(DeleteWorkspaceGroupEvent event, Emitter<WorkspaceState> emit) {
-    if (state.groups.length <= 1) return; // Siempre conservamos al menos 1 grupo
-
-    final index = state.groups.indexWhere((g) => g.id == event.groupId);
     if (index == -1) return;
 
-    final updatedGroups = List<WorkspaceGroup>.from(state.groups)..removeAt(index);
-    final nextActiveId = state.activeGroupId == event.groupId
-        ? updatedGroups[(index - 1).clamp(0, updatedGroups.length - 1)].id
+    final deletedGroup = state.groups[index];
+    final wasActive = state.activeGroupId == event.groupId;
+
+    final updatedGroups = List<WorkspaceGroup>.from(state.groups)
+      ..removeAt(index);
+
+    final nextActiveId = wasActive
+        ? updatedGroups[
+            (index - 1).clamp(0, updatedGroups.length - 1)
+          ].id
         : state.activeGroupId;
 
-    emit(state.copyWith(
-      groups: updatedGroups, 
-      activeGroupId: nextActiveId,
-      clearPinned: state.pinnedGroupId == event.groupId,
-      clearPrevious: state.previousGroupId == event.groupId,
-    ));
+    // if (wasActive) {
+    //   // Minimizar las ventanas del grupo eliminado.
+    //   for (final window in deletedGroup.windows) {
+    //     _runWindowAction(
+    //       () => _win32.minimizeWindow(window.hwnd),
+    //     );
+    //   }
+
+    //   // Activar las ventanas del nuevo grupo activo.
+    //   final nextActiveGroup = updatedGroups.firstWhere(
+    //     (group) => group.id == nextActiveId,
+    //   );
+
+    //   // Si el grupo activo cambia, activar sus ventanas.
+    //   _activateGroupWindows(
+    //     updatedGroups,
+    //     nextActiveGroup,
+    //   );
+    // }
+
+    _syncAudioForActiveGroup(
+      updatedGroups,
+      nextActiveId,
+    );
+
+    emit(
+      state.copyWith(
+        groups: updatedGroups,
+        activeGroupId: nextActiveId,
+        clearPinned: state.pinnedGroupId == event.groupId,
+        clearPrevious: state.previousGroupId == event.groupId,
+      ),
+    );
   }
 
-  void _onReorderGroups(ReorderWorkspaceGroupsEvent event, Emitter<WorkspaceState> emit) {
-    var newIndex = event.newIndex;
-    if (event.oldIndex < newIndex) {
-      newIndex -= 1;
-    }
+
+
+  //: Renombrar grupo
+
+  /// Renombra un grupo de trabajo y actualiza el estado del BLoC.
+  void _onRenameGroup(
+    RenameWorkspaceGroupEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    final trimmedName = event.newName.trim();
+
+    if (trimmedName.isEmpty) return;
+
+    final groupExists = state.groups.any(
+      (group) => group.id == event.groupId,
+    );
+
+    if (!groupExists) return;
+
+    final updatedGroups = state.groups.map((group) {
+      if (group.id != event.groupId) return group;
+
+      return group.copyWith(name: trimmedName);
+    }).toList();
+
+    emit(
+      state.copyWith(groups: updatedGroups),
+    );
+  }
+
+
+
+  //: Reordenar grupos
+
+  /// Reordena los grupos de trabajo y actualiza el estado del BLoC.
+  void _onReorderGroups(
+    ReorderWorkspaceGroupsEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
     final updatedGroups = List<WorkspaceGroup>.from(state.groups);
+
+    if (event.oldIndex < 0 ||
+        event.oldIndex >= updatedGroups.length ||
+        event.newIndex < 0 ||
+        event.newIndex > updatedGroups.length) {
+      return;
+    }
+
+    var newIndex = event.newIndex;
+
+    if (event.oldIndex < newIndex) {
+      newIndex--;
+    }
+
+    if (event.oldIndex == newIndex) return;
+
     final item = updatedGroups.removeAt(event.oldIndex);
     updatedGroups.insert(newIndex, item);
 
-    emit(state.copyWith(groups: updatedGroups));
+    emit(
+      state.copyWith(groups: updatedGroups),
+    );
   }
 
-  void _onTogglePinGroup(TogglePinWorkspaceGroupEvent event, Emitter<WorkspaceState> emit) {
+
+
+  //: Agregar o quitar ventanas
+
+  /// Agrega o quita una ventana de un grupo de trabajo activo y actualiza el estado del BLoC.
+  void _onToggleWindow(
+    ToggleWindowInGroupEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    final activeGroup = state.activeGroup;
+
+    if (activeGroup == null) return;
+
+    if (!_isWindowValid(event.window.hwnd)) return;
+
+    final exists = activeGroup.windows.any(
+      (window) => window.hwnd == event.window.hwnd,
+    );
+
+    final updatedWindows = exists
+        ? activeGroup.windows
+            .where((window) => window.hwnd != event.window.hwnd)
+            .toList()
+        : [
+            ...activeGroup.windows,
+            event.window,
+          ];
+
+    final updatedGroups = state.groups.map((group) {
+      if (group.id != activeGroup.id) return group;
+
+      return group.copyWith(windows: updatedWindows);
+    }).toList();
+
+    _syncAudioForActiveGroup(
+      updatedGroups,
+      activeGroup.id,
+    );
+
+    emit(
+      state.copyWith(groups: updatedGroups),
+    );
+  }
+
+
+
+  //: Minimizar grupo activo
+
+  /// Minimiza todas las ventanas del grupo de trabajo activo y actualiza el estado del BLoC.
+  void _onMinimizeActive(
+    MinimizeActiveGroupEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    final cleanedGroups = _purgeClosedWindows(state.groups);
+
+    final activeGroup = cleanedGroups
+        .where((group) => group.id == state.activeGroupId)
+        .firstOrNull;
+
+    if (activeGroup == null) return;
+
+    for (final window in activeGroup.windows) {
+      _runWindowAction(
+        () => _win32.minimizeWindow(window.hwnd),
+      );
+    }
+
+    emit(
+      state.copyWith(groups: cleanedGroups),
+    );
+  }
+
+
+
+  //: Restaurar grupo activo
+
+  /// Restaura todas las ventanas del grupo de trabajo activo y actualiza el estado del BLoC.
+  void _onRestoreActive(
+    RestoreActiveGroupEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    final cleanedGroups = _purgeClosedWindows(state.groups);
+
+    final activeGroup = cleanedGroups
+        .where((group) => group.id == state.activeGroupId)
+        .firstOrNull;
+
+    if (activeGroup == null) return;
+
+    for (final window in activeGroup.windows) {
+      _runWindowAction(
+        () => _win32.restoreAndFocusWindow(window.hwnd),
+      );
+    }
+
+    emit(
+      state.copyWith(groups: cleanedGroups),
+    );
+  }
+
+
+
+  //: Fijar grupo
+
+  /// Fija o des-fija un grupo de trabajo y actualiza el estado del BLoC.
+  void _onTogglePinGroup(
+    TogglePinWorkspaceGroupEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    final groupExists = state.groups.any(
+      (group) => group.id == event.groupId,
+    );
+
+    if (!groupExists) return;
+
     final isAlreadyPinned = state.pinnedGroupId == event.groupId;
-    emit(state.copyWith(
-      pinnedGroupId: isAlreadyPinned ? null : event.groupId,
-      clearPinned: isAlreadyPinned,
-    ));
+
+    emit(
+      state.copyWith(
+        pinnedGroupId: isAlreadyPinned ? null : event.groupId,
+        clearPinned: isAlreadyPinned,
+      ),
+    );
   }
 
+
+
+  //: Cambio rápido de grupo
+
+  /// Cambia rápidamente a un grupo de trabajo objetivo y actualiza el estado del BLoC.
   void _onToggleQuickSwitch(
     ToggleQuickSwitchEvent event,
     Emitter<WorkspaceState> emit,
   ) {
     final targetInfo = state.quickSwitchTarget;
+
     if (targetInfo == null) return;
 
     final currentId = state.activeGroupId;
     final nextId = targetInfo.group.id;
 
-    // Si saltamos hacia el grupo fijado, recordamos dónde estábamos;
-    // si estamos regresando al grupo anterior, limpiamos previousGroupId.
-    final nextPreviousId = targetInfo.isReturning ? null : currentId;
+    final nextPreviousId = targetInfo.isReturning
+        ? null
+        : currentId;
 
-    add(ActivateWorkspaceGroupEvent(nextId));
-    emit(state.copyWith(
-      previousGroupId: nextPreviousId,
-      clearPrevious: targetInfo.isReturning,
-    ));
+    emit(
+      state.copyWith(
+        previousGroupId: nextPreviousId,
+        clearPrevious: targetInfo.isReturning,
+      ),
+    );
+
+    add(
+      ActivateWorkspaceGroupEvent(nextId),
+    );
+  }
+
+
+
+  //: Regla de silencio por ventana
+
+  /// Alterna la regla de silencio para una ventana específica y actualiza el estado del BLoC.
+  void _onToggleWindowMuteRule(
+    ToggleWindowMuteRuleEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    final activeId = state.activeGroupId;
+
+    if (activeId == null) return;
+
+    var found = false;
+
+    final updatedGroups = state.groups.map((group) {
+      if (group.id != activeId) return group;
+
+      final updatedWindows = group.windows.map((window) {
+        if (window.hwnd != event.hwnd) return window;
+
+        found = true;
+
+        return window.copyWith(
+          muteWhenInactive: !window.muteWhenInactive,
+        );
+      }).toList();
+
+      return group.copyWith(windows: updatedWindows);
+    }).toList();
+
+    if (!found) return;
+
+    _syncAudioForActiveGroup(
+      updatedGroups,
+      activeId,
+    );
+
+    emit(
+      state.copyWith(groups: updatedGroups),
+    );
+  }
+
+
+
+  //: Sincronización de audio
+
+  /// Sincroniza el estado de silencio de los procesos según el grupo activo.
+  void _syncAudioForActiveGroup(
+    List<WorkspaceGroup> groups,
+    String? activeId,
+  ) {
+    final activePids = <int>{};
+    final shouldMutePids = <int>{};
+
+    var lookupFailed = false;
+
+    for (final group in groups) {
+      for (final window in group.windows) {
+        int pid;
+
+        try {
+          pid = _audio.getProcessId(window.hwnd);
+        } catch (error, stackTrace) {
+          _reportError(error, stackTrace);
+          lookupFailed = true;
+          continue;
+        }
+
+        if (pid == 0) continue;
+
+        if (group.id == activeId) {
+          activePids.add(pid);
+        } else if (window.muteWhenInactive) {
+          shouldMutePids.add(pid);
+        }
+      }
+    }
+
+    // No sincronizar con una consulta incompleta.
+    if (lookupFailed) return;
+
+    // Un PID con alguna ventana activa permanece audible.
+    shouldMutePids.removeAll(activePids);
+
+    try {
+      _audio.syncMutedProcesses(shouldMutePids);
+    } catch (error, stackTrace) {
+      _reportError(error, stackTrace);
+    }
+  }
+
+
+
+  //: Cierre
+  @override
+  Future<void> close() async {
+    try {
+      _audio.unmuteAllTracked();
+    } catch (error, stackTrace) {
+      _reportError(error, stackTrace);
+    }
+
+    await super.close();
   }
 }

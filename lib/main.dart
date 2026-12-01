@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kurodesk/features/workspace/data/datasources/win32_audio_datasource.dart';
 import 'package:kurodesk/features/workspace/data/datasources/win32_window_datasource.dart';
 import 'package:kurodesk/features/workspace/presentation/bloc/workspace_bloc.dart';
 import 'package:kurodesk/features/workspace/presentation/pages/home_page/home_page.dart';
@@ -21,7 +22,10 @@ class KurodeskApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => WorkspaceBloc(Win32WindowDatasource()),
+      create: (_) => WorkspaceBloc(
+        Win32WindowDatasource(),
+        Win32AudioDataSource(),
+      ),
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'Kurodesk',

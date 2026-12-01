@@ -75,3 +75,11 @@ class TogglePinWorkspaceGroupEvent extends WorkspaceEvent {
 }
 
 class ToggleQuickSwitchEvent extends WorkspaceEvent {}
+
+class ToggleWindowMuteRuleEvent extends WorkspaceEvent {
+  final int hwnd;
+  const ToggleWindowMuteRuleEvent(this.hwnd);
+
+  @override
+  List<Object?> get props => [hwnd];
+}

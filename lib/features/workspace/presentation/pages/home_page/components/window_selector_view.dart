@@ -5,7 +5,9 @@ class WindowSelectorView extends StatelessWidget {
   final String groupName;
   final List<WindowInfo> availableWindows;
   final Set<int> selectedHwnds;
+  final Set<int> mutedHwnds;
   final ValueChanged<WindowInfo> onToggleWindow;
+  final ValueChanged<int> onToggleMute;
   final VoidCallback onRefresh;
   final VoidCallback onDone;
 
@@ -14,7 +16,9 @@ class WindowSelectorView extends StatelessWidget {
     required this.groupName,
     required this.availableWindows,
     required this.selectedHwnds,
+    required this.mutedHwnds,
     required this.onToggleWindow,
+    required this.onToggleMute,
     required this.onRefresh,
     required this.onDone,
   });
@@ -23,7 +27,7 @@ class WindowSelectorView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         child: Column(
           children: [
             Row(
@@ -53,6 +57,7 @@ class WindowSelectorView extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final win = availableWindows[index];
                   final isChecked = selectedHwnds.contains(win.hwnd);
+                  final isMuted = mutedHwnds.contains(win.hwnd);
 
                   return Padding(
                     padding: const EdgeInsets.only(right: 12.0),
@@ -98,6 +103,22 @@ class WindowSelectorView extends StatelessWidget {
                                   ],
                                 ),
                               ),
+                              if (isChecked)
+                                GestureDetector(
+                                  onTap: () => onToggleMute(win.hwnd),
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(right: 10),
+                                    child: Icon(
+                                      isMuted
+                                          ? Icons.volume_off_rounded
+                                          : Icons.volume_up_rounded,
+                                      size: 16,
+                                      color: isMuted
+                                          ? const Color(0xFFFFB74D)
+                                          : Colors.white38,
+                                    ),
+                                  ),
+                                ),
                               Icon(
                                 isChecked ? Icons.check_circle : Icons.radio_button_unchecked,
                                 size: 16,

@@ -11,6 +11,7 @@ class SelectionWorkspaceView extends StatelessWidget {
   final VoidCallback onToggleMediumSize;
   final ValueChanged<dynamic> onToggleWindow;
   final VoidCallback onRefresh;
+  final Function(int value) onToggleMute;
 
   const SelectionWorkspaceView({
     super.key,
@@ -22,11 +23,16 @@ class SelectionWorkspaceView extends StatelessWidget {
     required this.onToggleMediumSize,
     required this.onToggleWindow,
     required this.onRefresh,
+    required this.onToggleMute,
   });
 
   @override
   Widget build(BuildContext context) {
     final activeGroup = state.activeGroup;
+    final mutedHwnds = (activeGroup?.windows ?? [])
+      .where((w) => w.muteWhenInactive)
+      .map((w) => w.hwnd)
+      .toSet();
 
     return ViewWithTopBarLayout(
       isSelecting: true,
@@ -44,6 +50,8 @@ class SelectionWorkspaceView extends StatelessWidget {
             onToggleWindow: onToggleWindow,
             onRefresh: onRefresh,
             onDone: onToggleSelector,
+            mutedHwnds: mutedHwnds,
+            onToggleMute: onToggleMute,
           )
         else
           Center(

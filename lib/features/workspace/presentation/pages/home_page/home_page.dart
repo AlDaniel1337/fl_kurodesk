@@ -139,6 +139,9 @@ class _HomePageState extends State<HomePage> {
                     onToggleMediumSize: _toggleMediumSize,
                     onToggleWindow: (win) => bloc.add(ToggleWindowInGroupEvent(win)),
                     onRefresh: () => bloc.add(RefreshOpenWindowsEvent()),
+                    onToggleMute: (hwnd) => bloc.add(
+                      ToggleWindowMuteRuleEvent(hwnd),
+                    ),
                   );
 
                 case WorkspaceViewMode.medium:
