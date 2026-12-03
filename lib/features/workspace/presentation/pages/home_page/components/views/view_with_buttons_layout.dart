@@ -71,6 +71,7 @@ class ViewWithTopBarLayout extends StatelessWidget {
   final VoidCallback onMinimizeActive;
   final VoidCallback onToggleMediumSize;
   final bool isMediumSize;
+  final int? groupCount;
 
   const ViewWithTopBarLayout({
     super.key,
@@ -81,6 +82,7 @@ class ViewWithTopBarLayout extends StatelessWidget {
     required this.onMinimizeActive,
     required this.onToggleMediumSize,
     required this.isMediumSize,
+    this.groupCount,
   });
 
   @override
@@ -115,6 +117,12 @@ class ViewWithTopBarLayout extends StatelessWidget {
                     tooltip: 'Salir del modo medio',
                     onTap: () => onToggleMediumSize(),
                   ),
+                  const Spacer(),
+                  Text(
+                    groupCount != null ? '$groupCount grupos' : '',
+                    style: const TextStyle(color: Colors.white54, fontSize: 13),
+                  ),
+                  const SizedBox(width: 8),
                 ],
               ),
             ),

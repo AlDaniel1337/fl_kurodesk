@@ -11,7 +11,7 @@ class WindowManagerPlugin {
   static bool get isPinned => _isAlwaysOnTop;
   
   static const Size _normalSize = Size(230, 275);
-  static const Size _mediumSize = Size(170, 170);
+  static const Size _mediumSize = Size(170, 140);
   static const Size _selectorSize = Size(400, 460);
   static const Size _miniSize = Size(150, 46);
   
@@ -94,7 +94,7 @@ class WindowManagerPlugin {
     double height = isMediumMode ? _mediumSize.height : _normalSize.height;
     double width  = isMediumMode ? _mediumSize.width  : _normalSize.width;
     double multiplier = isMediumMode ? 1   : 40;
-    double opacity    = isMediumMode ? 0.7 : 1.0;
+    double opacity    = isMediumMode ? 0.8 : 1.0;
     int maxGroups     = isMediumMode ? 4   : 5;
 
     if (currentGroupCount > 1 && currentGroupCount <= maxGroups){

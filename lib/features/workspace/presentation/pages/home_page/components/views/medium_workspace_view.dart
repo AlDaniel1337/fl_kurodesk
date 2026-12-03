@@ -40,6 +40,7 @@ class MediumWorkspaceView extends StatelessWidget {
       onToggleSelector: onToggleSelector,
       onMinimizeActive: onMinimizeActive,
       onToggleMediumSize: onToggleMediumSize,
+      groupCount: state.groups.length,      
       children: [
         GroupPillSelector(
           isMediumSize: true,

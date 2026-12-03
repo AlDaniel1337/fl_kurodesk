@@ -36,7 +36,7 @@ class GroupPillSelector extends StatelessWidget {
     if (isMediumSize) {
       height = height + (groups.length * 6);
       if (groups.length >= 4) {
-        height = 155;
+        height = 118;
       }
     }
 
