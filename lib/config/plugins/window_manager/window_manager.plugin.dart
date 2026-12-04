@@ -94,9 +94,10 @@ class WindowManagerPlugin {
     double height = isMediumMode ? _mediumSize.height : _normalSize.height;
     double width  = isMediumMode ? _mediumSize.width  : _normalSize.width;
     double multiplier = isMediumMode ? 1   : 40;
-    double opacity    = isMediumMode ? 0.8 : 1.0;
-    int maxGroups     = isMediumMode ? 4   : 5;
+    double opacity    = isMediumMode ? 0.9 : 1.0;
+    int maxGroups     = isMediumMode ? 3   : 5;
 
+    // Tamaño de la ventana normal
     if (currentGroupCount > 1 && currentGroupCount <= maxGroups){
       height = height + (currentGroupCount * multiplier);
     }
@@ -104,8 +105,13 @@ class WindowManagerPlugin {
       height = height + (maxGroups * multiplier);
     }
     
-    if ( isMediumMode && currentGroupCount >= 4) {
-      height = height + 25;
+    // Tamaño de la ventana mediana
+    if ( isMediumMode ) {
+      if( currentGroupCount >= maxGroups ){
+        height = height + 25;
+      }else {
+        height = 40 + (currentGroupCount * 45);
+      }
     }
 
     Size extraSize = Size(width, height);

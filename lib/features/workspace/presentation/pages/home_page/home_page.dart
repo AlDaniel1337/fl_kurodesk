@@ -41,7 +41,10 @@ class _HomePageState extends State<HomePage> {
       await _setNormalMode();
     } else {
       setState(() => _currentMode = WorkspaceViewMode.medium);
-      await _onGroupsChange(context.read<WorkspaceBloc>().state.groups.length);
+      await _onGroupsChange(
+        context.read<WorkspaceBloc>().state.groups.length, 
+        hasQuickSwitchTarget: context.read<WorkspaceBloc>().state.quickSwitchTarget != null,
+      );
     }
   }
 
@@ -58,9 +61,13 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _onGroupsChange(int currentGroupCount) async {
+  Future<void> _onGroupsChange(int currentGroupCount, {bool hasQuickSwitchTarget = false}) async {
+    int groups = hasQuickSwitchTarget 
+      ? currentGroupCount - 1
+      : currentGroupCount;
+    
     await WindowManagerPlugin.setSizeBasedOnGroupCount(
-      currentGroupCount, 
+      groups, 
       isMediumMode: _currentMode == WorkspaceViewMode.medium
     );
   }
@@ -155,6 +162,10 @@ class _HomePageState extends State<HomePage> {
                     onToggleMediumSize: _toggleMediumSize,
                     onSelectGroup: (id) => bloc.add(ActivateWorkspaceGroupEvent(id)),
                     onTogglePin: (id) => bloc.add(TogglePinWorkspaceGroupEvent(id)),
+                    onQuickSwitch: state.quickSwitchTarget != null
+                      ? () => bloc.add(ToggleQuickSwitchEvent())
+                      : null,
+                    quckGroupName: state.quickSwitchTarget?.group.name,
                   );
               }
             },

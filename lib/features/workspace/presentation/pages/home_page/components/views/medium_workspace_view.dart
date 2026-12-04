@@ -15,6 +15,8 @@ class MediumWorkspaceView extends StatelessWidget {
   final VoidCallback onToggleMediumSize;
   final ValueChanged<String> onSelectGroup;
   final ValueChanged<String> onTogglePin;
+  final VoidCallback? onQuickSwitch;
+  final String? quckGroupName;
 
   const MediumWorkspaceView({
     super.key,
@@ -26,6 +28,8 @@ class MediumWorkspaceView extends StatelessWidget {
     required this.onToggleMediumSize,
     required this.onSelectGroup,
     required this.onTogglePin,
+    this.onQuickSwitch,
+    this.quckGroupName,
   });
 
   @override
@@ -40,18 +44,21 @@ class MediumWorkspaceView extends StatelessWidget {
       onToggleSelector: onToggleSelector,
       onMinimizeActive: onMinimizeActive,
       onToggleMediumSize: onToggleMediumSize,
-      groupCount: state.groups.length,      
+      groupCount: state.groups.length,    
+      onQuickSwitch: onQuickSwitch,
+      quckGroupName: quckGroupName,
       children: [
         GroupPillSelector(
           isMediumSize: true,
           groups: state.groups,
           activeGroupId: activeGroup?.id,
           onSelectGroup: onSelectGroup,
+          onTogglePin: onTogglePin,
+          pinnedGroupId: state.pinnedGroup?.id,
+          hasQuickSwitchTarget: state.quickSwitchTarget != null,
           onReorder: (oldIndex, newIndex) => context.read<WorkspaceBloc>().add(
             ReorderWorkspaceGroupsEvent(oldIndex: oldIndex, newIndex: newIndex),
           ),
-          onTogglePin: onTogglePin,
-          pinnedGroupId: state.pinnedGroup?.id,
         ),
       ],
     );

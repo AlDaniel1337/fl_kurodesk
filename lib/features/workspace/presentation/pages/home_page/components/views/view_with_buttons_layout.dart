@@ -72,6 +72,8 @@ class ViewWithTopBarLayout extends StatelessWidget {
   final VoidCallback onToggleMediumSize;
   final bool isMediumSize;
   final int? groupCount;
+  final VoidCallback? onQuickSwitch;
+  final String? quckGroupName;
 
   const ViewWithTopBarLayout({
     super.key,
@@ -83,6 +85,8 @@ class ViewWithTopBarLayout extends StatelessWidget {
     required this.onToggleMediumSize,
     required this.isMediumSize,
     this.groupCount,
+    this.onQuickSwitch,
+    this.quckGroupName,
   });
 
   @override
@@ -117,6 +121,15 @@ class ViewWithTopBarLayout extends StatelessWidget {
                     tooltip: 'Salir del modo medio',
                     onTap: () => onToggleMediumSize(),
                   ),
+                  const SizedBox(width: 8),
+
+                  if (onQuickSwitch != null)
+                  TopIcon(
+                    icon: Icons.swap_horiz,
+                    tooltip: 'Cambiar a ${quckGroupName ?? 'grupo rápido'}',
+                    onTap: () => onQuickSwitch!(),
+                  ),
+
                   const Spacer(),
                   Text(
                     groupCount != null ? '$groupCount grupos' : '',
