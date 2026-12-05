@@ -83,3 +83,21 @@ class ToggleWindowMuteRuleEvent extends WorkspaceEvent {
   @override
   List<Object?> get props => [hwnd];
 }
+
+
+class ToggleHotkeysEnabledEvent extends WorkspaceEvent {}
+
+class SetGroupShortcutEvent extends WorkspaceEvent {
+  final String groupId;
+  final int? vkCode;
+  final String? label;
+
+  const SetGroupShortcutEvent({
+    required this.groupId,
+    this.vkCode,
+    this.label,
+  });
+
+  @override
+  List<Object?> get props => [groupId, vkCode, label];
+}

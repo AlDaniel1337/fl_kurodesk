@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kurodesk/features/hotkeys/data/datasources/win32_global_hotkey_datasource.dart';
 import 'package:kurodesk/features/workspace/data/datasources/win32_audio_datasource.dart';
 import 'package:kurodesk/features/workspace/data/datasources/win32_window_datasource.dart';
 import 'package:kurodesk/features/workspace/presentation/bloc/workspace_bloc.dart';
@@ -25,6 +26,7 @@ class KurodeskApp extends StatelessWidget {
       create: (_) => WorkspaceBloc(
         Win32WindowDatasource(),
         Win32AudioDataSource(),
+        Win32GlobalHotkeyDatasource(),
       ),
       child: MaterialApp(
         debugShowCheckedModeBanner: false,

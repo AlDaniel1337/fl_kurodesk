@@ -10,6 +10,8 @@ class KuroTopBar extends StatefulWidget {
   final VoidCallback onToggleMediumSize;
   final bool isSelecting;
   final bool isMediumSize;
+  final bool? isHotkeysEnabled;
+  final VoidCallback? onToggleHotkeys;
 
   const KuroTopBar({
     super.key,
@@ -19,6 +21,8 @@ class KuroTopBar extends StatefulWidget {
     required this.onMinimizeActive,
     required this.onToggleMediumSize,
     required this.isMediumSize,
+    this.isHotkeysEnabled,
+    this.onToggleHotkeys,
   });
 
   @override
@@ -54,6 +58,18 @@ class _KuroTopBarState extends State<KuroTopBar> {
             onTap: widget.onOpenSelector,
           ),
           SizedBox(width: iconSpacing),
+
+          if(widget.isHotkeysEnabled != null && widget.onToggleHotkeys != null) ...[
+            TopIcon(
+              icon: Icons.keyboard_rounded,
+              isActive: widget.isHotkeysEnabled!,
+              tooltip: widget.isHotkeysEnabled! 
+                ? 'Desactivar accesos rápidos' 
+                : 'Activar accesos rápidos',
+              onTap: widget.onToggleHotkeys!,
+            ),
+            SizedBox(width: iconSpacing),
+          ],
 
           const Spacer(),
           TopIcon(

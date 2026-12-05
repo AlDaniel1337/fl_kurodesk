@@ -15,6 +15,8 @@ class NormalWorkspaceView extends StatelessWidget {
   final VoidCallback onToggleMediumSize;
   final ValueChanged<String> onSelectGroup;
   final ValueChanged<String> onTogglePin;
+  final String? shortcutLabel;
+  final Function(int? vkCode, String? label)? onShortcutChanged;
 
   const NormalWorkspaceView({
     super.key,
@@ -26,6 +28,8 @@ class NormalWorkspaceView extends StatelessWidget {
     required this.onToggleMediumSize,
     required this.onSelectGroup,
     required this.onTogglePin,
+    this.shortcutLabel,
+    this.onShortcutChanged,
   });
 
   @override
@@ -41,6 +45,8 @@ class NormalWorkspaceView extends StatelessWidget {
       onToggleSelector: onToggleSelector,
       onMinimizeActive: onMinimizeActive,
       onToggleMediumSize: onToggleMediumSize,
+      isHotkeysEnabled: state.isHotkeysEnabled,
+      onToggleHotkeys: () => context.read<WorkspaceBloc>().add(ToggleHotkeysEnabledEvent()),
       children: [
         const Spacer(),
         if (activeGroup != null)

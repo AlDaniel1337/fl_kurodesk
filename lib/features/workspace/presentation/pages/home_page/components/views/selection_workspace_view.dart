@@ -12,6 +12,7 @@ class SelectionWorkspaceView extends StatelessWidget {
   final ValueChanged<dynamic> onToggleWindow;
   final VoidCallback onRefresh;
   final Function(int value) onToggleMute;
+  final void Function(int? vkCode, String? label) onShortcutChanged;
 
   const SelectionWorkspaceView({
     super.key,
@@ -24,6 +25,7 @@ class SelectionWorkspaceView extends StatelessWidget {
     required this.onToggleWindow,
     required this.onRefresh,
     required this.onToggleMute,
+    required this.onShortcutChanged,
   });
 
   @override
@@ -52,6 +54,8 @@ class SelectionWorkspaceView extends StatelessWidget {
             onDone: onToggleSelector,
             mutedHwnds: mutedHwnds,
             onToggleMute: onToggleMute,
+            shortcutLabel: activeGroup.shortcutLabel,
+            onShortcutChanged: onShortcutChanged,
           )
         else
           Center(

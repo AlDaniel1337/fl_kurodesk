@@ -149,6 +149,16 @@ class _HomePageState extends State<HomePage> {
                     onToggleMute: (hwnd) => bloc.add(
                       ToggleWindowMuteRuleEvent(hwnd),
                     ),
+                    onShortcutChanged: (vkCode, label) {
+                      if (activeGroup == null) return;
+                      bloc.add(
+                        SetGroupShortcutEvent(
+                          groupId: activeGroup.id,
+                          vkCode: vkCode,
+                          label: label,
+                        ),
+                      );
+                    },
                   );
 
                 case WorkspaceViewMode.medium:

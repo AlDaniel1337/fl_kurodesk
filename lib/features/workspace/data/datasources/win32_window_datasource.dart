@@ -288,16 +288,79 @@ class Win32WindowDatasource {
   }
 
   /// Restaura y enfoca la ventana especificada.
-  void restoreAndFocusWindow(int rawHwnd) {
-    if (!isWindowValid(rawHwnd)) return;
-
+  bool restoreAndFocusWindow(int rawHwnd) {
+    if (rawHwnd == 0) return false;
     final hwnd = HWND(Pointer.fromAddress(rawHwnd));
+    if (!IsWindow(hwnd)) return false;
 
     if (IsIconic(hwnd)) {
       ShowWindow(hwnd, SW_RESTORE);
+    } else {
+      ShowWindow(hwnd, SW_SHOW);
     }
 
-    SetForegroundWindow(hwnd);
+    // Intento directo si Kurodesk ya posee el permiso de primer plano
+    if (SetForegroundWindow(hwnd)) {
+      return true;
+    }
+
+    final foregroundHwnd = GetForegroundWindow();
+    final currentThreadId = GetCurrentThreadId();
+    final foregroundThreadId = foregroundHwnd.address != 0
+        ? GetWindowThreadProcessId(foregroundHwnd, nullptr)
+        : 0;
+    final targetThreadId = GetWindowThreadProcessId(hwnd, nullptr);
+
+    var attachedForeground = false;
+    var attachedTarget = false;
+
+    try {
+      if (foregroundThreadId != 0 && foregroundThreadId != currentThreadId) {
+        attachedForeground = AttachThreadInput(
+          foregroundThreadId,
+          currentThreadId,
+          true,
+        );
+      }
+
+      if (targetThreadId != 0 &&
+          targetThreadId != currentThreadId &&
+          targetThreadId != foregroundThreadId) {
+        attachedTarget = AttachThreadInput(
+          targetThreadId,
+          currentThreadId,
+          true,
+        );
+      }
+
+      if (SetForegroundWindow(hwnd)) {
+        return true;
+      }
+
+      // Fallback si Windows bloquea SetForegroundWindow (ej. permisos elevados o bloqueo de foco):
+      // eleva temporalmente el orden Z para hacer visible la ventana sin mentir sobre el foco.
+      SetWindowPos(
+        hwnd,
+        HWND_TOP,
+        0,
+        0,
+        0,
+        0,
+        SWP_NOMOVE |
+        SWP_NOSIZE |
+        SWP_SHOWWINDOW |
+        SWP_NOACTIVATE,
+      );
+
+      return SetForegroundWindow(hwnd);
+    } finally {
+      if (attachedTarget) {
+        AttachThreadInput(targetThreadId, currentThreadId, false);
+      }
+      if (attachedForeground) {
+        AttachThreadInput(foregroundThreadId, currentThreadId, false);
+      }
+    }
   }
 
   /// Reinicia la instancia de IVirtualDesktopManager.

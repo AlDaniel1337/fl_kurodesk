@@ -1,3 +1,4 @@
+import 'package:kurodesk/features/hotkeys/presentation/widgets/shortcut_key_box.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kurodesk/features/workspace/domain/entities/window_info.dart';
 
@@ -10,6 +11,8 @@ class WindowSelectorView extends StatelessWidget {
   final ValueChanged<int> onToggleMute;
   final VoidCallback onRefresh;
   final VoidCallback onDone;
+  final String? shortcutLabel;
+  final Function(int? vkCode, String? label)? onShortcutChanged;
 
   const WindowSelectorView({
     super.key,
@@ -21,6 +24,8 @@ class WindowSelectorView extends StatelessWidget {
     required this.onToggleMute,
     required this.onRefresh,
     required this.onDone,
+    this.shortcutLabel,
+    this.onShortcutChanged,
   });
 
   @override
@@ -34,13 +39,14 @@ class WindowSelectorView extends StatelessWidget {
               children: [
                 Text(
                   'Ventanas · $groupName',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
                 ),
                 const Spacer(),
+                ShortcutKeyBox(
+                  shortcutLabel: shortcutLabel,
+                  onShortcutChanged: onShortcutChanged ?? (_, _) {},
+                ),
+                const SizedBox(width: 8),
                 IconButton(
                   icon: const Icon(Icons.refresh, size: 17, color: Colors.white70),
                   onPressed: onRefresh,

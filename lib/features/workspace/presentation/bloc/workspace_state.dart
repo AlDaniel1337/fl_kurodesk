@@ -8,6 +8,7 @@ class WorkspaceState extends Equatable {
   final String? pinnedGroupId;
   final String? previousGroupId;
   final List<WindowInfo> openWindows;
+  final bool isHotkeysEnabled;
 
   const WorkspaceState({
     required this.groups,
@@ -15,6 +16,7 @@ class WorkspaceState extends Equatable {
     this.pinnedGroupId,
     this.previousGroupId,
     this.openWindows = const [],
+    this.isHotkeysEnabled = false,
   });
 
   WorkspaceGroup? get pinnedGroup => _findById(pinnedGroupId);
@@ -65,6 +67,7 @@ WorkspaceState copyWith({
     String? previousGroupId,
     bool clearPrevious = false,
     List<WindowInfo>? openWindows,
+    bool? isHotkeysEnabled,
   }) {
     return WorkspaceState(
       groups: groups ?? this.groups,
@@ -72,6 +75,7 @@ WorkspaceState copyWith({
       pinnedGroupId: clearPinned ? null : (pinnedGroupId ?? this.pinnedGroupId),
       previousGroupId: clearPrevious ? null : (previousGroupId ?? this.previousGroupId),
       openWindows: openWindows ?? this.openWindows,
+      isHotkeysEnabled: isHotkeysEnabled ?? this.isHotkeysEnabled,
     );
   }
 
@@ -82,5 +86,6 @@ WorkspaceState copyWith({
         pinnedGroupId,
         previousGroupId,
         openWindows,
+        isHotkeysEnabled,
       ];
 }

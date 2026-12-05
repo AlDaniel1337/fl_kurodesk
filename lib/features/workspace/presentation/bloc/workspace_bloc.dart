@@ -1,5 +1,6 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kurodesk/features/hotkeys/data/datasources/win32_global_hotkey_datasource.dart';
 import 'package:kurodesk/features/workspace/data/datasources/win32_audio_datasource.dart';
 
 import '../../data/datasources/win32_window_datasource.dart';
@@ -10,8 +11,9 @@ import 'workspace_state.dart';
 class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
   final Win32WindowDatasource _win32;
   final Win32AudioDataSource _audio;
+  final Win32GlobalHotkeyDatasource _hotkeys;
 
-  WorkspaceBloc(this._win32, this._audio)
+  WorkspaceBloc(this._win32, this._audio, this._hotkeys)
       : super(
           const WorkspaceState(
             groups: [
@@ -20,6 +22,9 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
             activeGroupId: '1',
           ),
         ) {
+
+    _hotkeys.onHotkeyTriggered = (groupId) => add(ActivateWorkspaceGroupEvent(groupId));
+    
     on<RefreshOpenWindowsEvent>(_onRefreshWindows);
     on<CreateWorkspaceGroupEvent>(_onCreateGroup);
     on<ActivateWorkspaceGroupEvent>(_onActivateGroup);
@@ -32,6 +37,8 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
     on<TogglePinWorkspaceGroupEvent>(_onTogglePinGroup);
     on<ToggleQuickSwitchEvent>(_onToggleQuickSwitch);
     on<ToggleWindowMuteRuleEvent>(_onToggleWindowMuteRule);
+    on<ToggleHotkeysEnabledEvent>(_onToggleHotkeysEnabled);
+    on<SetGroupShortcutEvent>(_onSetGroupShortcut);
   }
 
 
@@ -233,12 +240,12 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
     ActivateWorkspaceGroupEvent event,
     Emitter<WorkspaceState> emit,
   ) {
-    final cleanedGroups = _purgeClosedWindows(state.groups);
+    if (state.activeGroupId == event.groupId) return;
 
+    final cleanedGroups = _purgeClosedWindows(state.groups);
     final targetIndex = cleanedGroups.indexWhere(
       (group) => group.id == event.groupId,
     );
-
     if (targetIndex == -1) return;
 
     final targetGroup = cleanedGroups[targetIndex];
@@ -279,7 +286,7 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
 
     if (index == -1) return;
 
-    final deletedGroup = state.groups[index];
+    // final deletedGroup = state.groups[index];
     final wasActive = state.activeGroupId == event.groupId;
 
     final updatedGroups = List<WorkspaceGroup>.from(state.groups)
@@ -314,6 +321,11 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
     _syncAudioForActiveGroup(
       updatedGroups,
       nextActiveId,
+    );
+
+    _syncHotkeys(
+      updatedGroups,
+      state.isHotkeysEnabled,
     );
 
     emit(
@@ -641,11 +653,88 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
 
 
 
+  //: Atajos globales de teclado
+
+  /// Activa o desactiva la escucha global de teclas para los grupos.
+  void _onToggleHotkeysEnabled(
+    ToggleHotkeysEnabledEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    final nextEnabled = !state.isHotkeysEnabled;
+
+    _syncHotkeys(
+      state.groups,
+      nextEnabled,
+    );
+
+    emit(
+      state.copyWith(isHotkeysEnabled: nextEnabled),
+    );
+  }
+
+  /// Asigna o limpia la tecla de acceso rápido de un grupo (evitando duplicados).
+  void _onSetGroupShortcut(
+    SetGroupShortcutEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    final updatedGroups = state.groups.map((group) {
+      if (group.id == event.groupId) {
+        return group.copyWith(
+          shortcutVkCode: event.vkCode,
+          shortcutLabel: event.label,
+          clearShortcut: event.vkCode == null,
+        );
+      }
+
+      // Si otro grupo tenía esa misma tecla, se la quitamos para evitar conflicto.
+      if (event.vkCode != null && group.shortcutVkCode == event.vkCode) {
+        return group.copyWith(clearShortcut: true);
+      }
+
+      return group;
+    }).toList();
+
+    _syncHotkeys(
+      updatedGroups,
+      state.isHotkeysEnabled,
+    );
+
+    emit(
+      state.copyWith(groups: updatedGroups),
+    );
+  }
+
+  /// Registra o libera en Windows las teclas asignadas según el estado activo.
+  void _syncHotkeys(
+    List<WorkspaceGroup> groups,
+    bool enabled,
+  ) {
+    final map = <String, int>{};
+
+    for (final group in groups) {
+      if (group.shortcutVkCode != null) {
+        map[group.id] = group.shortcutVkCode!;
+      }
+    }
+
+    try {
+      _hotkeys.syncHotkeys(
+        enabled: enabled,
+        groupIdToVkCode: map,
+      );
+    } catch (error, stackTrace) {
+      _reportError(error, stackTrace);
+    }
+  }
+
+
+
   //: Cierre
   @override
   Future<void> close() async {
     try {
       _audio.unmuteAllTracked();
+      _hotkeys.dispose();
     } catch (error, stackTrace) {
       _reportError(error, stackTrace);
     }

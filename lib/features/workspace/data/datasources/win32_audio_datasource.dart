@@ -168,7 +168,7 @@ class Win32AudioDataSource {
 
               sessionId = control2.getSessionInstanceIdentifier();
 
-              if (sessionId == null || sessionId.address == 0) {
+              if (sessionId.address == 0) {
                 continue;
               }
 

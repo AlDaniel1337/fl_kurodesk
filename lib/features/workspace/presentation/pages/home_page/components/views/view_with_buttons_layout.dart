@@ -13,6 +13,8 @@ class ViewWithButtonsLayout extends StatelessWidget {
   final VoidCallback onMinimizeActive;
   final VoidCallback onToggleMediumSize;
   final bool isMediumSize;
+  final bool? isHotkeysEnabled;
+  final VoidCallback? onToggleHotkeys;
 
   const ViewWithButtonsLayout({
     super.key,
@@ -25,6 +27,8 @@ class ViewWithButtonsLayout extends StatelessWidget {
     required this.onMinimizeActive,
     required this.onToggleMediumSize,
     required this.isMediumSize,
+    this.isHotkeysEnabled,
+    this.onToggleHotkeys,
   });
 
   @override
@@ -46,6 +50,8 @@ class ViewWithButtonsLayout extends StatelessWidget {
               onMinimizeActive: onMinimizeActive,
               onToggleMediumSize: onToggleMediumSize,
               isMediumSize: isMediumSize,
+              isHotkeysEnabled: isHotkeysEnabled,
+              onToggleHotkeys: onToggleHotkeys,
             ),
             ...children,
             const Spacer(),
@@ -74,6 +80,8 @@ class ViewWithTopBarLayout extends StatelessWidget {
   final int? groupCount;
   final VoidCallback? onQuickSwitch;
   final String? quckGroupName;
+  final bool? isHotkeysEnabled;
+  final VoidCallback? onToggleHotkeys;
 
   const ViewWithTopBarLayout({
     super.key,
@@ -87,6 +95,8 @@ class ViewWithTopBarLayout extends StatelessWidget {
     this.groupCount,
     this.onQuickSwitch,
     this.quckGroupName,
+    this.isHotkeysEnabled,
+    this.onToggleHotkeys,
   });
 
   @override
@@ -110,6 +120,8 @@ class ViewWithTopBarLayout extends StatelessWidget {
               onMinimizeActive: onMinimizeActive,
               onToggleMediumSize: onToggleMediumSize,
               isMediumSize: isMediumSize,
+              isHotkeysEnabled: isHotkeysEnabled,
+              onToggleHotkeys: onToggleHotkeys,
             ),
 
             if(isMediumSize)
