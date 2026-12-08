@@ -44,6 +44,7 @@ class _HomePageState extends State<HomePage> {
       await _onGroupsChange(
         context.read<WorkspaceBloc>().state.groups.length, 
         hasQuickSwitchTarget: context.read<WorkspaceBloc>().state.quickSwitchTarget != null,
+        showAllGroupInMediumMode: context.read<WorkspaceBloc>().state.showAllGroupInMediumMode,
       );
     }
   }
@@ -61,14 +62,19 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _onGroupsChange(int currentGroupCount, {bool hasQuickSwitchTarget = false}) async {
+  Future<void> _onGroupsChange(
+    int currentGroupCount, {
+      bool hasQuickSwitchTarget = false,
+      bool showAllGroupInMediumMode = false
+  }) async {
     int groups = hasQuickSwitchTarget 
       ? currentGroupCount - 1
       : currentGroupCount;
     
     await WindowManagerPlugin.setSizeBasedOnGroupCount(
       groups, 
-      isMediumMode: _currentMode == WorkspaceViewMode.medium
+      isMediumMode: _currentMode == WorkspaceViewMode.medium,
+      showAllGroupInMediumMode: showAllGroupInMediumMode,
     );
   }
 

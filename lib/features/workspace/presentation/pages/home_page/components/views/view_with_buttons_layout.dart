@@ -15,6 +15,8 @@ class ViewWithButtonsLayout extends StatelessWidget {
   final bool isMediumSize;
   final bool? isHotkeysEnabled;
   final VoidCallback? onToggleHotkeys;
+  final bool? showAllGroupInMediumMode;
+  final VoidCallback? onToggleShowAllGroupInMediumMode;
 
   const ViewWithButtonsLayout({
     super.key,
@@ -29,6 +31,8 @@ class ViewWithButtonsLayout extends StatelessWidget {
     required this.isMediumSize,
     this.isHotkeysEnabled,
     this.onToggleHotkeys,
+    this.showAllGroupInMediumMode,
+    this.onToggleShowAllGroupInMediumMode,
   });
 
   @override
@@ -52,6 +56,8 @@ class ViewWithButtonsLayout extends StatelessWidget {
               isMediumSize: isMediumSize,
               isHotkeysEnabled: isHotkeysEnabled,
               onToggleHotkeys: onToggleHotkeys,
+              showAllGroupInMediumMode: showAllGroupInMediumMode,
+              onToggleShowAllGroupInMediumMode: onToggleShowAllGroupInMediumMode,
             ),
             ...children,
             const Spacer(),
@@ -133,7 +139,7 @@ class ViewWithTopBarLayout extends StatelessWidget {
                     tooltip: 'Salir del modo medio',
                     onTap: () => onToggleMediumSize(),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 5),
 
                   if (onQuickSwitch != null)
                   TopIcon(

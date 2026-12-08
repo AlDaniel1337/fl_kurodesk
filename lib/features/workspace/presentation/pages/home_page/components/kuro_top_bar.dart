@@ -12,6 +12,8 @@ class KuroTopBar extends StatefulWidget {
   final bool isMediumSize;
   final bool? isHotkeysEnabled;
   final VoidCallback? onToggleHotkeys;
+  final bool? showAllGroupInMediumMode;
+  final VoidCallback? onToggleShowAllGroupInMediumMode;
 
   const KuroTopBar({
     super.key,
@@ -23,6 +25,8 @@ class KuroTopBar extends StatefulWidget {
     required this.isMediumSize,
     this.isHotkeysEnabled,
     this.onToggleHotkeys,
+    this.showAllGroupInMediumMode,
+    this.onToggleShowAllGroupInMediumMode,
   });
 
   @override
@@ -37,51 +41,79 @@ class _KuroTopBarState extends State<KuroTopBar> {
     double iconSpacing = 5;
 
     return CustomDragToMoveArea(
-      child: Row(
+      child: Column(
         children: [
-          TopIcon(
-            icon: Icons.fullscreen_exit,
-            tooltip: 'Modo Mini',
-            onTap: () => widget.onMinimizeActive(),
+          Row(
+            children: [
+          
+              //: Window size controls
+              TopIcon(
+                icon: Icons.fullscreen_exit,
+                tooltip: 'Modo Mini',
+                onTap: () => widget.onMinimizeActive(),
+              ),
+              SizedBox(width: iconSpacing),
+              TopIcon(
+                icon: Icons.fullscreen,
+                tooltip: 'Modo Medio',
+                onTap: () => widget.onToggleMediumSize(),
+              ),
+              SizedBox(width: iconSpacing),
+          
+              //: Group assignment toggle
+              TopIcon(
+                icon: Icons.tune_rounded,
+                isActive: widget.isSelecting,
+                tooltip: 'Asignar ventanas al grupo',
+                onTap: widget.onOpenSelector,
+              ),
+              SizedBox(width: iconSpacing),
+          
+              
+              //: Window controls
+              const Spacer(),
+              TopIcon(
+                icon: Icons.remove,
+                tooltip: 'Minimizar',
+                onTap: () => WindowManagerPlugin.minimize(),
+              ),
+              const SizedBox(width: 12),
+              TopIcon(
+                icon: Icons.close,
+                tooltip: 'Cerrar',
+                onTap: () => WindowManagerPlugin.close(),
+              ),
+            ],
           ),
-          SizedBox(width: iconSpacing),
-          TopIcon(
-            icon: Icons.fullscreen,
-            tooltip: 'Modo Medio',
-            onTap: () => widget.onToggleMediumSize(),
-          ),
-          SizedBox(width: iconSpacing),
-          TopIcon(
-            icon: Icons.tune_rounded,
-            isActive: widget.isSelecting,
-            tooltip: 'Asignar ventanas al grupo',
-            onTap: widget.onOpenSelector,
-          ),
-          SizedBox(width: iconSpacing),
 
-          if(widget.isHotkeysEnabled != null && widget.onToggleHotkeys != null) ...[
-            TopIcon(
-              icon: Icons.keyboard_rounded,
-              isActive: widget.isHotkeysEnabled!,
-              tooltip: widget.isHotkeysEnabled! 
-                ? 'Desactivar accesos rápidos' 
-                : 'Activar accesos rápidos',
-              onTap: widget.onToggleHotkeys!,
-            ),
-            SizedBox(width: iconSpacing),
-          ],
-
-          const Spacer(),
-          TopIcon(
-            icon: Icons.remove,
-            tooltip: 'Minimizar',
-            onTap: () => WindowManagerPlugin.minimize(),
-          ),
-          const SizedBox(width: 12),
-          TopIcon(
-            icon: Icons.close,
-            tooltip: 'Cerrar',
-            onTap: () => WindowManagerPlugin.close(),
+          Row(
+            children: [
+              //: Hotkeys toggle
+              if(widget.isHotkeysEnabled != null && widget.onToggleHotkeys != null) ...[
+                TopIcon(
+                  icon: Icons.keyboard_rounded,
+                  isActive: widget.isHotkeysEnabled!,
+                  tooltip: widget.isHotkeysEnabled! 
+                    ? 'Desactivar accesos rápidos' 
+                    : 'Activar accesos rápidos',
+                  onTap: widget.onToggleHotkeys!,
+                ),
+                SizedBox(width: iconSpacing),
+              ],
+              
+              //: Show all groups in medium mode toggle
+              if(widget.showAllGroupInMediumMode != null) ...[
+                TopIcon(
+                  icon: Icons.view_list_rounded,
+                  isActive: widget.showAllGroupInMediumMode!,
+                  tooltip: widget.showAllGroupInMediumMode! 
+                    ? 'Ocultar todos los grupos' 
+                    : 'Mostrar todos los grupos',
+                  onTap: widget.onToggleShowAllGroupInMediumMode!,
+                ),
+                SizedBox(width: iconSpacing),
+              ],
+            ],
           ),
         ],
       ),

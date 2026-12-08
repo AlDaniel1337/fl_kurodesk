@@ -101,3 +101,5 @@ class SetGroupShortcutEvent extends WorkspaceEvent {
   @override
   List<Object?> get props => [groupId, vkCode, label];
 }
+
+class ToggleShowAllGroupInMediumModeEvent extends WorkspaceEvent {}

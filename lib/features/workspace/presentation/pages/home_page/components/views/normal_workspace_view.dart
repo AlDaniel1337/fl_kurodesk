@@ -45,6 +45,8 @@ class NormalWorkspaceView extends StatelessWidget {
       onToggleSelector: onToggleSelector,
       onMinimizeActive: onMinimizeActive,
       onToggleMediumSize: onToggleMediumSize,
+      showAllGroupInMediumMode: state.showAllGroupInMediumMode,
+      onToggleShowAllGroupInMediumMode: () => context.read<WorkspaceBloc>().add(ToggleShowAllGroupInMediumModeEvent()),
       isHotkeysEnabled: state.isHotkeysEnabled,
       onToggleHotkeys: () => context.read<WorkspaceBloc>().add(ToggleHotkeysEnabledEvent()),
       children: [
@@ -79,6 +81,7 @@ class NormalWorkspaceView extends StatelessWidget {
           ),
           onTogglePin: onTogglePin,
           pinnedGroupId: state.pinnedGroup?.id,
+          showAllGroupInMediumMode: state.showAllGroupInMediumMode,
         ),
       ],
     );

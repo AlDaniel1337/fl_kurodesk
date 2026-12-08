@@ -2,6 +2,7 @@
 import 'dart:ffi';
 
 import 'package:ffi/ffi.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:win32/win32.dart';
 
 typedef HotkeyTriggeredCallback = void Function(String groupId);
@@ -164,7 +165,7 @@ class Win32GlobalHotkeyDatasource {
           try {
             instance._lastTriggerMs = nowMs;
             instance.onHotkeyTriggered?.call(groupId);
-            // SchedulerBinding.instance.scheduleFrame();
+            SchedulerBinding.instance.scheduleFrame();
           } catch (error, stackTrace) {
             instance._reportError(error, stackTrace);
           }

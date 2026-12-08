@@ -10,6 +10,7 @@ class GroupPillSelector extends StatelessWidget {
   final void Function(int oldIndex, int newIndex) onReorder;
   final bool isMediumSize;
   final bool hasQuickSwitchTarget;
+  final bool showAllGroupInMediumMode;
 
   const GroupPillSelector({
     super.key,
@@ -19,6 +20,7 @@ class GroupPillSelector extends StatelessWidget {
     required this.onSelectGroup,
     required this.onTogglePin,
     required this.onReorder,
+    required this.showAllGroupInMediumMode,
     this.isMediumSize = false,
     this.hasQuickSwitchTarget = false,
   });
@@ -30,6 +32,7 @@ class GroupPillSelector extends StatelessWidget {
     double extraHeight = isMediumSize ? 25 : 40;
     double normalMaxGroups = 5;
     double mediumMaxGroups = hasQuickSwitchTarget ? 4 : 3;
+    double mediumHeightFactor = showAllGroupInMediumMode ? 40 : 45;
 
     if (groups.length > 1 && groups.length <= normalMaxGroups){
       height = extraHeight + (groups.length * extraHeight);
@@ -40,9 +43,9 @@ class GroupPillSelector extends StatelessWidget {
 
     if (isMediumSize) {
       height = hasQuickSwitchTarget 
-        ? (groups.length - 1) * 45
-        : groups.length * 45;
-      if(groups.length >= mediumMaxGroups) height = 118;
+        ? (groups.length - 1) * mediumHeightFactor
+        : groups.length * mediumHeightFactor;
+      if(groups.length >= mediumMaxGroups && !showAllGroupInMediumMode) height = 118;
     }
 
     return SizedBox(

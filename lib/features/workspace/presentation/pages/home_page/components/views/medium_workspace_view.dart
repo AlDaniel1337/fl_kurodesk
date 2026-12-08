@@ -59,6 +59,7 @@ class MediumWorkspaceView extends StatelessWidget {
           onReorder: (oldIndex, newIndex) => context.read<WorkspaceBloc>().add(
             ReorderWorkspaceGroupsEvent(oldIndex: oldIndex, newIndex: newIndex),
           ),
+          showAllGroupInMediumMode: state.showAllGroupInMediumMode,
         ),
       ],
     );

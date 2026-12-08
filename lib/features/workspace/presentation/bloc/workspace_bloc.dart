@@ -39,6 +39,7 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
     on<ToggleWindowMuteRuleEvent>(_onToggleWindowMuteRule);
     on<ToggleHotkeysEnabledEvent>(_onToggleHotkeysEnabled);
     on<SetGroupShortcutEvent>(_onSetGroupShortcut);
+    on<ToggleShowAllGroupInMediumModeEvent>(_onToggleShowAllGroupInMediumMode);
   }
 
 
@@ -725,6 +726,18 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
     } catch (error, stackTrace) {
       _reportError(error, stackTrace);
     }
+  }
+
+  //: Mostrar todos los grupos en modo medio
+  void _onToggleShowAllGroupInMediumMode(
+    ToggleShowAllGroupInMediumModeEvent event,
+    Emitter<WorkspaceState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        showAllGroupInMediumMode: !state.showAllGroupInMediumMode,
+      ),
+    );
   }
 
 

@@ -10,10 +10,12 @@ class WindowManagerPlugin {
   static bool _isAlwaysOnTop = true;
   static bool get isPinned => _isAlwaysOnTop;
   
-  static const Size _normalSize = Size(230, 275);
+  ///: Window sizes for different modes
+  static const Size _normalSize = Size(250, 250);
   static const Size _mediumSize = Size(170, 140);
   static const Size _selectorSize = Size(400, 460);
   static const Size _miniSize = Size(150, 46);
+  static double get mediumSizeHeight => _mediumSize.height;
   
 
   //: Initialization
@@ -25,7 +27,7 @@ class WindowManagerPlugin {
 
     const windowOptions = WindowOptions(
       title: 'Kurodesk',
-      size: Size(230, 275),
+      size: _normalSize,
       minimumSize: _miniSize,
       maximumSize: _selectorSize,
       center: true,
@@ -90,33 +92,54 @@ class WindowManagerPlugin {
 
 
   /// Sets the window size based on the number of groups.
-  static Future<void> setSizeBasedOnGroupCount(int currentGroupCount, {bool isMediumMode = false}) async {
-    double height = isMediumMode ? _mediumSize.height : _normalSize.height;
-    double width  = isMediumMode ? _mediumSize.width  : _normalSize.width;
-    double multiplier = isMediumMode ? 1   : 40;
-    double opacity    = isMediumMode ? 0.9 : 1.0;
-    int maxGroups     = isMediumMode ? 3   : 5;
+  static Future<void> setSizeBasedOnGroupCount(
+    int currentGroupCount, {
+    bool isMediumMode = false,
+    bool showAllGroupInMediumMode = false,
+  }) async {
+    final Size targetSize = isMediumMode
+        ? _calculateMediumSize(currentGroupCount, showAllGroups: showAllGroupInMediumMode)
+        : _calculateNormalSize(currentGroupCount);
 
-    // Tamaño de la ventana normal
-    if (currentGroupCount > 1 && currentGroupCount <= maxGroups){
-      height = height + (currentGroupCount * multiplier);
-    }
-    else if (currentGroupCount > maxGroups) {
-      height = height + (maxGroups * multiplier);
-    }
-    
-    // Tamaño de la ventana mediana
-    if ( isMediumMode ) {
-      if( currentGroupCount >= maxGroups ){
-        height = height + 25;
-      }else {
-        height = 40 + (currentGroupCount * 45);
-      }
-    }
+    final double opacity = isMediumMode ? 0.9 : 1.0;
 
-    Size extraSize = Size(width, height);
-    await windowManager.setSize(extraSize, animate: true);
+    await windowManager.setSize(targetSize, animate: true);
     await windowManager.setOpacity(opacity);
+  }
+
+
+
+  static Size _calculateMediumSize(
+    int currentGroupCount, {
+    required bool showAllGroups,
+  }) {
+    const int maxMediumGroups = 3;
+    final double height;
+
+    if (currentGroupCount >= maxMediumGroups && !showAllGroups) {
+      final int extraOffset = currentGroupCount > 1
+          ? currentGroupCount.clamp(0, maxMediumGroups)
+          : 0;
+      height = _mediumSize.height + extraOffset + 25;
+    } else {
+      final double itemHeight = currentGroupCount > 3 ? 40 : 45;
+      height = 40 + (currentGroupCount * itemHeight);
+    }
+
+    return Size(_mediumSize.width, height);
+  }
+
+
+
+  static Size _calculateNormalSize(int currentGroupCount) {
+    const int maxNormalGroups = 5;
+    const double heightMultiplier = 40;
+
+    final double extraHeight = currentGroupCount > 1
+        ? currentGroupCount.clamp(0, maxNormalGroups) * heightMultiplier
+        : 0;
+
+    return Size(_normalSize.width, _normalSize.height + extraHeight);
   }
 
 }
