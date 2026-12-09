@@ -1,5 +1,3 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:window_manager/window_manager.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,7 +13,6 @@ class WindowManagerPlugin {
   static const Size _mediumSize = Size(170, 140);
   static const Size _selectorSize = Size(400, 460);
   static const Size _miniSize = Size(150, 46);
-  static double get mediumSizeHeight => _mediumSize.height;
   
 
   //: Initialization
@@ -28,8 +25,6 @@ class WindowManagerPlugin {
     const windowOptions = WindowOptions(
       title: 'Kurodesk',
       size: _normalSize,
-      minimumSize: _miniSize,
-      maximumSize: _selectorSize,
       center: true,
       backgroundColor: Colors.transparent,
       alwaysOnTop: true,
@@ -57,14 +52,11 @@ class WindowManagerPlugin {
 
   //: Window Controls
   /// Minimizes the current window.
-  static void minimize() {
-    windowManager.minimize();
-  }
+  static void minimize() => windowManager.minimize();
+  
   
   /// Closes the current window.
-  static void close() {
-    windowManager.close();
-  }
+  static void close() => windowManager.close();
 
 
   //: Change Window Size
@@ -101,36 +93,34 @@ class WindowManagerPlugin {
         ? _calculateMediumSize(currentGroupCount, showAllGroups: showAllGroupInMediumMode)
         : _calculateNormalSize(currentGroupCount);
 
-    final double opacity = isMediumMode ? 0.9 : 1.0;
-
+    double opacity = 1.0;
+    if (isMediumMode) {
+      opacity = showAllGroupInMediumMode ? 0.8 : 0.9;
+    } 
+    
     await windowManager.setSize(targetSize, animate: true);
     await windowManager.setOpacity(opacity);
   }
 
-
-
+  /// Calculates the medium window size based on the current group count and whether all groups should be shown.
   static Size _calculateMediumSize(
     int currentGroupCount, {
     required bool showAllGroups,
   }) {
     const int maxMediumGroups = 3;
-    final double height;
 
-    if (currentGroupCount >= maxMediumGroups && !showAllGroups) {
-      final int extraOffset = currentGroupCount > 1
-          ? currentGroupCount.clamp(0, maxMediumGroups)
-          : 0;
-      height = _mediumSize.height + extraOffset + 25;
-    } else {
-      final double itemHeight = currentGroupCount > 3 ? 40 : 45;
-      height = 40 + (currentGroupCount * itemHeight);
+    if (showAllGroups) {
+      return Size(60, 40 + (currentGroupCount * 32.0));
     }
 
-    return Size(_mediumSize.width, height);
+    if (currentGroupCount >= maxMediumGroups) {
+      return Size(_mediumSize.width, _mediumSize.height + maxMediumGroups + 25);
+    }
+
+    return Size(_mediumSize.width, 40 + (currentGroupCount * 45.0));
   }
 
-
-
+  /// Calculates the normal window size based on the current group count.
   static Size _calculateNormalSize(int currentGroupCount) {
     const int maxNormalGroups = 5;
     const double heightMultiplier = 40;

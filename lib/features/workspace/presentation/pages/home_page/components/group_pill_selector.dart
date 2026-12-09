@@ -28,24 +28,30 @@ class GroupPillSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
 
-    double height = 48;
-    double extraHeight = isMediumSize ? 25 : 40;
-    double normalMaxGroups = 5;
-    double mediumMaxGroups = hasQuickSwitchTarget ? 4 : 3;
-    double mediumHeightFactor = showAllGroupInMediumMode ? 40 : 45;
-
-    if (groups.length > 1 && groups.length <= normalMaxGroups){
-      height = extraHeight + (groups.length * extraHeight);
-    }
-    else if (groups.length > normalMaxGroups) {
-      height = extraHeight + (normalMaxGroups * extraHeight);
-    }
+    final double height;
+    final int count = groups.length;
+    final double textHeight = showAllGroupInMediumMode ? 11 : 13;
+    final double pillHeight = isMediumSize
+        ? (showAllGroupInMediumMode ? 23 : 30)
+        : 40;
 
     if (isMediumSize) {
-      height = hasQuickSwitchTarget 
-        ? (groups.length - 1) * mediumHeightFactor
-        : groups.length * mediumHeightFactor;
-      if(groups.length >= mediumMaxGroups && !showAllGroupInMediumMode) height = 118;
+      final int mediumMaxGroups = hasQuickSwitchTarget ? 4 : 3;
+
+      if (!showAllGroupInMediumMode && count >= mediumMaxGroups) {
+        height = 118;
+      } else {
+        final int visibleCount = hasQuickSwitchTarget ? (count - 1).clamp(0, count) : count;
+        final double factor = showAllGroupInMediumMode ? 31 : 45;
+        height = visibleCount * factor;
+      }
+    } else {
+      const int normalMaxGroups = 5;
+      const double normalExtraHeight = 40;
+
+      height = count > 1
+        ? normalExtraHeight * (1 + count.clamp(0, normalMaxGroups))
+        : 48;
     }
 
     return SizedBox(
@@ -81,7 +87,7 @@ class GroupPillSelector extends StatelessWidget {
                     duration: const Duration(milliseconds: 160),
                     constraints: BoxConstraints(
                       minWidth: 68, 
-                      minHeight: isMediumSize ? 30 : 40
+                      minHeight: pillHeight,
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
@@ -96,14 +102,16 @@ class GroupPillSelector extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        SizedBox(
-                          width: 68,
-                          child: Center(
+
+                        //: Group name display
+                        Flexible(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6.0),
                             child: Text(
                               group.name,
                               style: TextStyle(
                                 color: isSelected ? Colors.white : Colors.white60,
-                                fontSize: 13,
+                                fontSize: textHeight,
                                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                               ),
                               maxLines: 1,
@@ -112,6 +120,7 @@ class GroupPillSelector extends StatelessWidget {
                           ),
                         ),
 
+                        //: Window count and pinned indicator
                         if(!isMediumSize) ...[
                           const SizedBox(width: 6),
                           Text(

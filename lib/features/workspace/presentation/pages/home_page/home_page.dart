@@ -87,6 +87,7 @@ class _HomePageState extends State<HomePage> {
       child: Scaffold(
         backgroundColor: const Color.fromARGB(160, 0, 0, 0),
         body: AnimatedContainer(
+          
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
@@ -97,6 +98,7 @@ class _HomePageState extends State<HomePage> {
               width: 1,
             ),
           ),
+
           child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
             builder: (context, state) {
               final bloc = context.read<WorkspaceBloc>();

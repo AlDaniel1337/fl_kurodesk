@@ -107,7 +107,7 @@ class _KuroTopBarState extends State<KuroTopBar> {
                   icon: Icons.view_list_rounded,
                   isActive: widget.showAllGroupInMediumMode!,
                   tooltip: widget.showAllGroupInMediumMode! 
-                    ? 'Ocultar todos los grupos' 
+                    ? 'Mostrar solo algunos grupos' 
                     : 'Mostrar todos los grupos',
                   onTap: widget.onToggleShowAllGroupInMediumMode!,
                 ),
