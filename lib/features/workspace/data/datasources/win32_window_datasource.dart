@@ -375,7 +375,15 @@ class Win32WindowDatasource {
         // La instancia anterior podría estar desconectada.
       }
     }
-}
+  }
+
+  /// Verifica si la ventana especificada está minimizada.
+  bool isWindowMinimized(int rawHwnd) {
+    if (rawHwnd == 0) return false;
+    final hwnd = HWND(Pointer.fromAddress(rawHwnd));
+    if (!IsWindow(hwnd)) return false;
+    return IsIconic(hwnd);
+  }
 
 
 

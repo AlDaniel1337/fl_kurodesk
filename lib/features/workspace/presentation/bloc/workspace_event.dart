@@ -103,3 +103,11 @@ class SetGroupShortcutEvent extends WorkspaceEvent {
 }
 
 class ToggleShowAllGroupInMediumModeEvent extends WorkspaceEvent {}
+
+class TriggerGroupHotkeyEvent extends WorkspaceEvent {
+  final String groupId;
+  const TriggerGroupHotkeyEvent(this.groupId);
+
+  @override
+  List<Object?> get props => [groupId];
+}

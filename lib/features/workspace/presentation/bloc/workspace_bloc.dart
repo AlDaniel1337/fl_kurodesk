@@ -23,7 +23,8 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
           ),
         ) {
 
-    _hotkeys.onHotkeyTriggered = (groupId) => add(ActivateWorkspaceGroupEvent(groupId));
+    // _hotkeys.onHotkeyTriggered = (groupId) => add(ActivateWorkspaceGroupEvent(groupId));
+    _hotkeys.onHotkeyTriggered = (groupId) => add(TriggerGroupHotkeyEvent(groupId));
     
     on<RefreshOpenWindowsEvent>(_onRefreshWindows);
     on<CreateWorkspaceGroupEvent>(_onCreateGroup);
@@ -40,6 +41,7 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
     on<ToggleHotkeysEnabledEvent>(_onToggleHotkeysEnabled);
     on<SetGroupShortcutEvent>(_onSetGroupShortcut);
     on<ToggleShowAllGroupInMediumModeEvent>(_onToggleShowAllGroupInMediumMode);
+    on<TriggerGroupHotkeyEvent>(_onTriggerGroupHotkey);
   }
 
 
@@ -241,8 +243,7 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
     ActivateWorkspaceGroupEvent event,
     Emitter<WorkspaceState> emit,
   ) {
-    if (state.activeGroupId == event.groupId) return;
-
+    
     final cleanedGroups = _purgeClosedWindows(state.groups);
     final targetIndex = cleanedGroups.indexWhere(
       (group) => group.id == event.groupId,
@@ -740,6 +741,42 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
     );
   }
 
+
+
+  /// Maneja la activación de un atajo de grupo.
+  void _onTriggerGroupHotkey(
+      TriggerGroupHotkeyEvent event,
+      Emitter<WorkspaceState> emit,
+    ) {
+      // Si no estamos en ese grupo, lo activamos normalmente
+      if (state.activeGroupId != event.groupId) {
+        add(ActivateWorkspaceGroupEvent(event.groupId));
+        return;
+      }
+
+      // Si ya estamos en ese grupo, revisamos si tiene alguna ventana visible
+      final cleanedGroups = _purgeClosedWindows(state.groups);
+      final activeGroup = cleanedGroups
+          .where((group) => group.id == event.groupId)
+          .firstOrNull;
+
+      if (activeGroup == null || activeGroup.windows.isEmpty) return;
+
+      final hasVisibleWindows = activeGroup.windows.any(
+        (window) => !_win32.isWindowMinimized(window.hwnd),
+      );
+
+      if (hasVisibleWindows) {
+        // Están visibles -> las minimizamos
+        for (final window in activeGroup.windows) {
+          _runWindowAction(() => _win32.minimizeWindow(window.hwnd));
+        }
+        emit(state.copyWith(groups: cleanedGroups));
+      } else {
+        // Ya estaban minimizadas -> las restauramos y enfocamos
+        add(ActivateWorkspaceGroupEvent(event.groupId));
+      }
+    }
 
 
   //: Cierre
